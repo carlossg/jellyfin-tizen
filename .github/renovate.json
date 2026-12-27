@@ -52,6 +52,16 @@
       "automergeType": "pr",
       "automergeStrategy": "rebase",
       "platformAutomerge": false
+    },
+    {
+      "description": "Automerge GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "rebase",
+      "platformAutomerge": false
     }
   ]
 }
