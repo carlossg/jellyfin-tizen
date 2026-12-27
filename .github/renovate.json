@@ -8,5 +8,36 @@
   "baseBranches": [
     "$default",
     "wiki/master"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track jellyfin/jellyfin-web release tag",
+      "managerFilePatterns": [
+        "/^\\.jellyfin-web-version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>v[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)$"
+      ],
+      "depNameTemplate": "jellyfin/jellyfin-web",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver-coerced"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Automerge jellyfin/jellyfin-web release bumps",
+      "matchDepNames": [
+        "jellyfin/jellyfin-web"
+      ],
+      "matchDatasources": [
+        "github-releases"
+      ],
+      "ignoreUnstable": true,
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "platformAutomerge": false
+    }
   ]
 }
