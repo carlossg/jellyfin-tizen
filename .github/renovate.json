@@ -62,6 +62,18 @@
       "automergeType": "pr",
       "automergeStrategy": "rebase",
       "platformAutomerge": false
+    },
+    {
+      "description": "Automerge dependency pin and digest updates",
+      "matchUpdateTypes": [
+        "pin",
+        "pinDigest",
+        "digest"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "rebase",
+      "platformAutomerge": false
     }
   ]
 }
