@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout jellyfin-tizen
+        uses: actions/checkout@v4
+
+      - name: Read pinned jellyfin-web version
+        id: web-version
+        run: |
+          tag="$(tr -d '[:space:]' < .jellyfin-web-version)"
+          if [ -z "$tag" ]; then
+            echo "::error::.jellyfin-web-version is empty"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Using jellyfin-web $tag"
+
+      - name: Checkout jellyfin-web
+        uses: actions/checkout@v4
+        with:
+          repository: jellyfin/jellyfin-web
+          ref: ${{ steps.web-version.outputs.tag }}
+          path: jellyfin-web
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build jellyfin-web
+        working-directory: jellyfin-web
+        env:
+          USE_SYSTEM_FONTS: '1'
+        run: |
+          npm ci --no-audit
+          npm run build:production
+
+      - name: Build jellyfin-tizen interface
+        env:
+          JELLYFIN_WEB_DIR: ${{ github.workspace }}/jellyfin-web/dist
+        run: npm ci --no-audit
+
+      - name: Upload built www artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jellyfin-tizen-www-${{ steps.web-version.outputs.tag }}
+          path: www/
+          if-no-files-found: error
