@@ -38,6 +38,20 @@
       "automergeType": "pr",
       "automergeStrategy": "squash",
       "platformAutomerge": false
+    },
+    {
+      "description": "Automerge minor and patch npm dependency updates",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "platformAutomerge": false
     }
   ]
 }
