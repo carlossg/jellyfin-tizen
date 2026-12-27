@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - master
+    tags:
+      - 'v*'
   pull_request:
     branches:
       - master
@@ -15,6 +17,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout jellyfin-tizen
         uses: actions/checkout@v4
@@ -29,6 +33,28 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Using jellyfin-web $tag"
+
+      - name: Compute build version
+        id: meta
+        run: |
+          base="$(sed -n 's/.*<widget[^>]*version="\([^"]*\)".*/\1/p' config.xml)"
+          if [ -z "$base" ]; then
+            echo "::error::Could not read version from config.xml"
+            exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            version="$base"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo "release_tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "is_snapshot=false" >> "$GITHUB_OUTPUT"
+          else
+            short_sha="${GITHUB_SHA::7}"
+            version="${base}-snapshot.${GITHUB_RUN_NUMBER}.${short_sha}"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo "release_tag=snapshot" >> "$GITHUB_OUTPUT"
+            echo "is_snapshot=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Build version: $version"
 
       - name: Checkout jellyfin-web
         uses: actions/checkout@v4
@@ -55,9 +81,59 @@ jobs:
           JELLYFIN_WEB_DIR: ${{ github.workspace }}/jellyfin-web/dist
         run: npm ci --no-audit
 
+      - name: Package www archive
+        id: archive
+        run: |
+          file="jellyfin-tizen-www-${{ steps.meta.outputs.version }}.tar.gz"
+          tar -czf "$file" -C www .
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
       - name: Upload built www artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jellyfin-tizen-www-${{ steps.web-version.outputs.tag }}
+          name: jellyfin-tizen-www-${{ steps.meta.outputs.version }}
           path: www/
           if-no-files-found: error
+
+      - name: Publish release (tag)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.meta.outputs.release_tag }}"
+          file="${{ steps.archive.outputs.file }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$file" --clobber
+          else
+            gh release create "$tag" "$file" \
+              --title "$tag" \
+              --notes "Built with jellyfin-web ${{ steps.web-version.outputs.tag }}."
+          fi
+
+      - name: Publish snapshot prerelease (master)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file="${{ steps.archive.outputs.file }}"
+          git tag -f snapshot "$GITHUB_SHA"
+          git push -f origin snapshot
+          if gh release view snapshot >/dev/null 2>&1; then
+            # Replace previous snapshot assets so only the latest snapshot remains
+            for asset in $(gh release view snapshot --json assets --jq '.assets[].name'); do
+              gh release delete-asset snapshot "$asset" --yes
+            done
+            gh release edit snapshot \
+              --title "Snapshot (${{ steps.meta.outputs.version }})" \
+              --notes "Rolling snapshot built from \`${GITHUB_SHA::7}\` with jellyfin-web ${{ steps.web-version.outputs.tag }}." \
+              --prerelease \
+              --latest=false
+            gh release upload snapshot "$file" --clobber
+          else
+            gh release create snapshot "$file" \
+              --target "$GITHUB_SHA" \
+              --title "Snapshot (${{ steps.meta.outputs.version }})" \
+              --notes "Rolling snapshot built from \`${GITHUB_SHA::7}\` with jellyfin-web ${{ steps.web-version.outputs.tag }}." \
+              --prerelease \
+              --latest=false
+          fi
