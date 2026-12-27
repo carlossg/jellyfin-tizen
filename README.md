@@ -81,6 +81,32 @@ tizen package -t wgt -o . -- .buildResult
 
 ## Deployment
 
+### Deploy a Prebuilt Custom Build to TV
+
+This fork publishes prebuilt `www/` bundles (`jellyfin-tizen-www-*.tar.gz`) on [GitHub Releases](https://github.com/carlossg/jellyfin-tizen/releases) (tagged releases and a rolling `snapshot` prerelease from `master`), and as artifacts on each [Actions](https://github.com/carlossg/jellyfin-tizen/actions) run. This lets you skip cloning and compiling `jellyfin-web` locally.
+
+1. Download `jellyfin-tizen-www-*.tar.gz` from the latest release (or the `snapshot` prerelease).
+2. Clone this repository and extract the bundle into `www/`:
+   ```sh
+   git clone https://github.com/carlossg/jellyfin-tizen.git
+   cd jellyfin-tizen
+   rm -rf www && mkdir -p www
+   tar -xzf /path/to/jellyfin-tizen-www-*.tar.gz -C www
+   ```
+3. Package and sign the `.wgt` using your Tizen/Samsung Certificate Profile (see [Getting Started](#getting-started) step 3):
+   ```sh
+   tizen build-web -e ".*" -e gulpfile.babel.js -e README.md -e "node_modules/*" -e "package*.json" -e "yarn.lock"
+   tizen package -t wgt -o . -- .buildResult
+   ```
+   > You should get `Jellyfin.wgt`.
+4. Enable Developer Mode on your Samsung TV, connect via `sdb`, permit installs (if using a Samsung certificate), and install:
+   ```sh
+   sdb connect YOUR_TV_IP
+   tizen install-permit -t YOUR_TV_MODEL   # only needed for Samsung certificates
+   tizen install -n Jellyfin.wgt -t YOUR_TV_MODEL
+   ```
+   > Use `sdb devices` to find the target name (`YOUR_TV_MODEL`).
+
 ### Deploy to Emulator
 
 1. Run emulator.
