@@ -83,9 +83,9 @@ tizen package -t wgt -o . -- .buildResult
 
 ### Deploy a Prebuilt Custom Build to TV
 
-This fork publishes prebuilt `www/` bundles (`jellyfin-tizen-www-*.tar.gz`) on [GitHub Releases](https://github.com/carlossg/jellyfin-tizen/releases) (tagged releases and a rolling `snapshot` prerelease from `master`), and as artifacts on each [Actions](https://github.com/carlossg/jellyfin-tizen/actions) run. This lets you skip cloning and compiling `jellyfin-web` locally.
+This fork publishes prebuilt `www/` bundles on [GitHub Releases](https://github.com/carlossg/jellyfin-tizen/releases) (`jellyfin-tizen-www-*.tar.gz` for tagged releases), and as artifacts on each [Actions](https://github.com/carlossg/jellyfin-tizen/actions) run (for `master` snapshot builds). This lets you skip cloning and compiling `jellyfin-web` locally.
 
-1. Download `jellyfin-tizen-www-*.tar.gz` from the latest release (or the `snapshot` prerelease).
+1. Download the bundle from the latest tagged release (`jellyfin-tizen-www-*.tar.gz`), or the `jellyfin-tizen-www-*-snapshot.*` artifact zip from the latest `master` Actions run.
 2. Clone this repository and extract the bundle into `www/`:
    ```sh
    git clone https://github.com/carlossg/jellyfin-tizen.git
