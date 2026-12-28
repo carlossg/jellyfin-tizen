@@ -5,7 +5,7 @@
     ":semanticCommitsDisabled",
     ":dependencyDashboard"
   ],
-  "baseBranches": [
+  "baseBranchPatterns": [
     "$default",
     "wiki/master"
   ],
